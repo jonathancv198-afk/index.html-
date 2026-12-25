@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MiBalance CR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; color: #f8fafc; }
+    .card { background-color: #1e293b; border: 1px solid #334155; }
+    input, select { background-color: #0f172a; border: 1px solid #475569; color: #f8fafc; }
+    input:focus, select:focus { outline: none; border-color: #10b981; }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+  <div class="max-w-md mx-auto p-4 space-y-5">
+    <!-- Header -->
+    <header class="flex items-center justify-between pt-2">
+      <div>
+        <h1 class="text-2xl font-bold text-emerald-400">MiBalance CR</h1>
+        <p class="text-xs text-slate-400">Control personal de gastos y ahorro</p>
+      </div>
+      <select id="periodo" onchange="guardarYCalcular()" class="text-sm rounded-lg px-3 py-1.5 font-medium">
+        <option value="quincenal">Quincenal</option>
+        <option value="mensual">Mensual</option>
+      </select>
+    </header>
+
+    <!-- Resumen Principal -->
+    <section class="card rounded-2xl p-5 shadow-lg space-y-3">
+      <div class="flex justify-between items-center">
+        <span class="text-sm text-slate-400">Saldo Libre (<span id="labelPeriodo">Quincenal</span>)</span>
+        <span id="badgeEstado" class="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-400">Saludable</span>
+      </div>
+      <div class="text-3xl font-extrabold tracking-tight" id="saldoLibre">₡0</div>
+      <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-700/70 text-sm">
+        <div>
+          <p class="text-slate-400 text-xs">Ingreso Neto</p>
+          <p class="font-semibold text-emerald-400" id="resumenIngreso">₡0</p>
+        </div>
+        <div>
+          <p class="text-slate-400 text-xs">Total Gastos</p>
+          <p class="font-semibold text-rose-400" id="resumenGastos">₡0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ingreso Neto -->
+    <section class="card rounded-2xl p-4 space-y-3">
+      <h2 class="text-sm font-semibold text-slate-200 uppercase tracking-wider">1. Salario / Ingreso Neto (₡)</h2>
+      <input type="number" id="salario" oninput="guardarYCalcular()" placeholder="Ej: 350000" class="w-full rounded-xl px-3.5 py-2.5 text-base font-semibold">
+    </section>
+
+    <!-- Gastos Fijos y Deudas -->
+    <section class="card rounded-2xl p-4 space-y-3">
+      <h2 class="text-sm font-semibold text-slate-200 uppercase tracking-wider">2. Gastos Fijos y Deudas (₡)</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Alquiler / Casa</label>
+          <input type="number" id="alquiler" oninput="guardarYCalcular()" placeholder="0" class="w-full rounded-xl px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Comida / Súper</label>
+          <input type="number" id="comida" oninput="guardarYCalcular()" placeholder="0" class="w-full rounded-xl px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Luz (ICE / CNFL)</label>
+          <input type="number" id="luz" oninput="guardarYCalcular()" placeholder="0" class="w-full rounded-xl px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Agua (AyA / ASADA)</label>
+          <input type="number" id="agua" oninput="guardarYCalcular()" placeholder="0" class="w-full rounded-xl px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Préstamos / Carro</label>
+          <input type="number" id="deudas" oninput="guardarYCalcular()" placeholder="0" class="w-full rounded-xl px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Teléfono / Internet</label>
+          <input type="number" id="internet" oninput="guardarYCalcular()" placeholder="0" class="w-full rounded-xl px-3 py-2 text-sm">
+        </div>
+      </div>
+    </section>
+
+    <!-- Gastos Extra -->
+    <section class="card rounded-2xl p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-semibold text-slate-200 uppercase tracking-wider">3. Gastos Extra</h2>
+        <span class="text-xs text-slate-400" id="totalExtrasLabel">₡0</span>
+      </div>
+      <div class="flex gap-2">
+        <input type="text" id="extraDesc" placeholder="Ej: Gasolina, salida..." class="flex-1 rounded-xl px-3 py-2 text-sm">
+        <input type="number" id="extraMonto" placeholder="₡" class="w-24 rounded-xl px-3 py-2 text-sm">
+        <button onclick="agregarExtra()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-3.5 py-2 rounded-xl text-sm">+</button>
+      </div>
+      <ul id="listaExtras" class="space-y-2 text-sm max-h-44 overflow-y-auto"></ul>
+    </section>
+
+    <!-- Proyección de Ahorro -->
+    <section class="card rounded-2xl p-4 space-y-2.5 border-emerald-500/30">
+      <h2 class="text-sm font-semibold text-emerald-400 uppercase tracking-wider">Plan de Ahorro Sugerido</h2>
+      <p id="consejoAhorro" class="text-xs text-slate-300 leading-relaxed">Ingresa tu salario y gastos para calcular cuánto puedes ahorrar al mes y al año.</p>
+      <div class="grid grid-cols-2 gap-2 pt-2 text-center">
+        <div class="bg-slate-900/80 p-2.5 rounded-xl">
+          <p class="text-[11px] text-slate-400">Meta Ahorro (20%)</p>
+          <p id="ahorroPeriodo" class="font-bold text-emerald-400 text-sm">₡0</p>
+        </div>
+        <div class="bg-slate-900/80 p-2.5 rounded-xl">
+          <p class="text-[11px] text-slate-400">Proyección a 1 Año</p>
+          <p id="ahorroAnual" class="font-bold text-sky-400 text-sm">₡0</p>
+        </div>
+      </div>
+    </section>
+
+    <button onclick="reiniciarTodo()" class="w-full py-2.5 text-xs text-slate-400 hover:text-rose-400 transition">Borrar datos y reiniciar</button>
+  </div>
+
+  <script>
+    const campos = ['periodo', 'salario', 'alquiler', 'comida', 'luz', 'agua', 'deudas', 'internet'];
+    let extras = [];
+
+    function formatoCRC(num) {
+      return '₡' + Math.round(num).toLocaleString('es-CR');
+    }
+
+    function cargarDatos() {
+      const guardado = JSON.parse(localStorage.getItem('mibalance_cr_v1') || '{}');
+      campos.forEach(id => {
+        if (guardado[id] !== undefined) document.getElementById(id).value = guardado[id];
+      });
+      extras = guardado.extras || [];
+      renderExtras();
+      calcular();
+    }
+
+    function guardarYCalcular() {
+      const data = { extras };
+      campos.forEach(id => {
+        data[id] = document.getElementById(id).value;
+      });
+      localStorage.setItem('mibalance_cr_v1', JSON.stringify(data));
+      calcular();
+    }
+
+    function agregarExtra() {
+      const desc = document.getElementById('extraDesc').value.trim();
+      const monto = parseFloat(document.getElementById('extraMonto').value);
+      if (!desc || isNaN(monto) || monto <= 0) return;
+      extras.push({ id: Date.now(), desc, monto });
+      document.getElementById('extraDesc').value = '';
+      document.getElementById('extraMonto').value = '';
+      renderExtras();
+      guardarYCalcular();
+    }
+
+    function eliminarExtra(id) {
+      extras = extras.filter(item => item.id !== id);
+      renderExtras();
+      guardarYCalcular();
+    }
+
+    function renderExtras() {
+      const ul = document.getElementById('listaExtras');
+      ul.innerHTML = '';
+      extras.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'flex justify-between items-center bg-slate-900/70 px-3 py-2 rounded-lg';
+        li.innerHTML = `<span>${item.desc}</span><div class="flex items-center gap-2"><span class="font-semibold text-rose-300">${formatoCRC(item.monto)}</span><button onclick="eliminarExtra(${item.id})" class="text-slate-500 hover:text-rose-400 font-bold px-1">✕</button></div>`;
+        ul.appendChild(li);
+      });
+    }
+
+    function calcular() {
+      const periodo = document.getElementById('periodo').value;
+      document.getElementById('labelPeriodo').textContent = periodo === 'quincenal' ? 'Quincenal' : 'Mensual';
+
+      const salario = parseFloat(document.getElementById('salario').value) || 0;
+      const fijos = ['alquiler', 'comida', 'luz', 'agua', 'deudas', 'internet']
+        .reduce((acc, id) => acc + (parseFloat(document.getElementById(id).value) || 0), 0);
+      const totalExtras = extras.reduce((acc, item) => acc + item.monto, 0);
+      const gastosTotales = fijos + totalExtras;
+      const libre = salario - gastosTotales;
+
+      document.getElementById('resumenIngreso').textContent = formatoCRC(salario);
+      document.getElementById('resumenGastos').textContent = formatoCRC(gastosTotales);
+      document.getElementById('totalExtrasLabel').textContent = formatoCRC(totalExtras);
+
+      const saldoEl = document.getElementById('saldoLibre');
+      const badgeEl = document.getElementById('badgeEstado');
+      saldoEl.textContent = formatoCRC(libre);
+
+      if (libre < 0) {
+        saldoEl.className = 'text-3xl font-extrabold tracking-tight text-rose-400';
+        badgeEl.className = 'text-xs px-2.5 py-0.5 rounded-full font-semibold bg-rose-500/20 text-rose-400';
+        badgeEl.textContent = 'En déficit';
+      } else if (libre < salario * 0.15) {
+        saldoEl.className = 'text-3xl font-extrabold tracking-tight text-amber-400';
+        badgeEl.className = 'text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-500/20 text-amber-400';
+        badgeEl.textContent = 'Ajustado';
+      } else {
+        saldoEl.className = 'text-3xl font-extrabold tracking-tight text-emerald-400';
+        badgeEl.className = 'text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-400';
+        badgeEl.textContent = 'Saludable';
+      }
+
+      const ahorroSugerido = libre > 0 ? Math.min(libre, salario * 0.20) : 0;
+      const multiplicadorAnual = periodo === 'quincenal' ? 24 : 12;
+      document.getElementById('ahorroPeriodo').textContent = formatoCRC(ahorroSugerido);
+      document.getElementById('ahorroAnual').textContent = formatoCRC(ahorroSugerido * multiplicadorAnual);
+
+      const consejo = document.getElementById('consejoAhorro');
+      if (salario === 0) {
+        consejo.textContent = 'Ingresa tu salario y gastos para calcular cuánto puedes ahorrar al mes y al año.';
+      } else if (libre <= 0) {
+        consejo.textContent = 'Tus gastos superan tu ingreso actual. Revisa los gastos extra o deudas para liberar flujo antes de ahorrar.';
+      } else {
+        consejo.textContent = `Si apartas ${formatoCRC(ahorroSugerido)} cada ${periodo === 'quincenal' ? 'quincena' : 'mes'} apenas recibes tu pago, aún te quedarán ${formatoCRC(libre - ahorroSugerido)} libres para imprevistos.`;
+      }
+    }
+
+    function reiniciarTodo() {
+      if (!confirm('¿Seguro que deseas borrar todos los datos?')) return;
+      localStorage.removeItem('mibalance_cr_v1');
+      campos.forEach(id => {
+        if (id !== 'periodo') document.getElementById(id).value = '';
+      });
+      extras = [];
+      renderExtras();
+      calcular();
+    }
+
+    cargarDatos();
+  </script>
+</body>
+</html>
